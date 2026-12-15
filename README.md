@@ -91,11 +91,13 @@ model was trained on.
 ## 🗂️ Project structure
 
 ```
-app.py                          Streamlit app
+app.py                          Streamlit app (Predict and Insights tabs)
 train_model.py                  training script (writes models/ and metrics.json)
+build_insights.py               writes models/insights.json, the aggregates behind the Insights tab
 airline.ipynb                   the same pipeline as an executed notebook, with EDA
 metrics.json                    scores, feature list, versions from the last training run
 models/flight_price_pipeline.joblib   preprocessing + model, 13 MB
+models/insights.json            precomputed EDA aggregates, 11 KB
 airlines_flights_data.csv       dataset
 requirements.txt                pinned dependencies
 ```
@@ -104,11 +106,31 @@ requirements.txt                pinned dependencies
 
 ---
 
+## 📊 The Insights tab
+
+The second tab turns the notebook's exploratory analysis into eight charts with short written
+takeaways, in English and in Arabic:
+
+1. Price distribution, and the same prices on a log scale.
+2. Mean price by cabin class.
+3. Mean price by airline, with the cabin mix that explains most of the gap.
+4. Mean price by days before departure.
+5. Mean price by flight duration.
+6. Flights by number of stops, and mean price by number of stops.
+7. Correlation of the three numeric columns.
+
+The 24 MB CSV is not read at runtime. `build_insights.py` reduces it to `models/insights.json`
+(11 KB of histograms, group means and a correlation matrix), and the app draws from that, so the
+tab costs the same whether the app has one visitor or a hundred.
+
+---
+
 ## ▶️ Run locally
 
 ```bash
 pip install -r requirements.txt
 python train_model.py      # optional: rebuilds models/flight_price_pipeline.joblib (~90 s)
+python build_insights.py   # optional: rebuilds models/insights.json (~5 s)
 streamlit run app.py
 ```
 
