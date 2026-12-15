@@ -1,0 +1,55 @@
+{
+  "dataset_rows": 300153,
+  "rows_after_dedupe": 297940,
+  "train_rows": 238352,
+  "test_rows": 59588,
+  "features": [
+    "airline",
+    "source_city",
+    "departure_time",
+    "stops",
+    "arrival_time",
+    "destination_city",
+    "class",
+    "duration",
+    "days_left"
+  ],
+  "dropped_columns": [
+    "index",
+    "flight"
+  ],
+  "baseline_mean_predictor": {
+    "r2": -0.0,
+    "mae": 19779.74,
+    "rmse": 22663.84
+  },
+  "models": {
+    "Ridge Regression": {
+      "r2": 0.9109,
+      "mae": 4576.98,
+      "rmse": 6766.27
+    },
+    "Random Forest": {
+      "r2": 0.9862,
+      "mae": 1085.19,
+      "rmse": 2658.88
+    },
+    "Gradient Boosting": {
+      "r2": 0.9864,
+      "mae": 1412.01,
+      "rmse": 2642.05
+    }
+  },
+  "artifact_sizes_mb": {
+    "Ridge Regression": 0.0,
+    "Random Forest": 349.6,
+    "Gradient Boosting": 13.0
+  },
+  "shipped_model": "Gradient Boosting",
+  "test_split": "20% hold-out, random_state=42",
+  "versions": {
+    "scikit_learn": "1.7.2",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6"
+  }
+}

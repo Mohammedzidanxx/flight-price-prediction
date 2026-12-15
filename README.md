@@ -1,244 +1,127 @@
 # ✈️ Flight Price Prediction
 
-## 📌 Project Overview
+A regression project that predicts Indian domestic airfare from the properties of a trip:
+airline, route, cabin class, departure and arrival time band, number of stops, flight
+duration and how many days before departure the ticket is booked.
 
-A Machine Learning project for predicting airline ticket prices using historical flight data.
+**Live demo:** https://airline-lerxeoywztyghshrzigiyd.streamlit.app/
 
-The project covers the complete Machine Learning workflow, including data exploration, preprocessing, feature engineering, model training, model evaluation, and deployment using Streamlit.
-
----
-
-## 🎯 Project Objective
-
-The main objective of this project is to build regression models capable of predicting flight ticket prices based on different flight-related features.
-
-The project focuses on comparing multiple Machine Learning models and selecting an appropriate model for practical prediction.
+The app switches between English and Arabic (right to left) from the control at the top. City and airline names stay as they appear in the dataset.
 
 ---
 
 ## 📊 Dataset
 
-The project uses airline flight data containing information about flights and their prices.
+`airlines_flights_data.csv` — 300,153 rows of Indian domestic flights with 11 columns:
 
-The features used in the prediction process include:
+| Column | Meaning |
+| --- | --- |
+| `airline` | Carrier (AirAsia, Air_India, GO_FIRST, Indigo, SpiceJet, Vistara) |
+| `flight` | Flight code, e.g. `SG-8709` |
+| `source_city`, `destination_city` | Six metros |
+| `departure_time`, `arrival_time` | Time band (Early_Morning … Late_Night) |
+| `stops` | `zero`, `one`, `two_or_more` |
+| `class` | Economy or Business |
+| `duration` | Total flight time in hours |
+| `days_left` | Days between booking and departure |
+| `price` | Ticket price in INR (target) |
 
-- Airline
-- Source
-- Destination
-- Number of Stops
-- Day
-- Month
-- Flight Duration
-- Departure Hour
-- Arrival Hour
-- Price per Kilometer
-- Distance
-
-The target variable is:
-
-**`Price` — the flight ticket price.**
+`index` is a row id and `flight` is an identifier of a specific service, not a property of
+a trip, so both are dropped before training. Keeping the flight code would let the model
+memorise routes instead of learning from airline, route, class, duration and timing.
 
 ---
 
-## 🔎 Exploratory Data Analysis
+## 🧹 Method
 
-The dataset was explored to understand the structure of the data and identify important patterns and relationships.
-
-The analysis included:
-
-- Dataset information
-- Statistical analysis
-- Missing-value analysis
-- Duplicate-value analysis
-- Feature distributions
-- Outlier analysis
-- Correlation analysis
-- Relationship between flight features and ticket prices
+1. Drop `index` and `flight`, drop rows with a missing target.
+2. Remove 2,213 duplicate rows (identical on the ten remaining columns; the raw file has no
+   full-row duplicates because `index` is unique). Otherwise the same flight would appear in both
+   train and test and inflate the score. **297,940 rows remain.**
+3. 80/20 train–test split (`random_state=42`): 238,352 train, 59,588 test.
+4. Preprocess inside a scikit-learn `Pipeline`: one-hot encoding for the seven categorical
+   columns, standard scaling for `duration` and `days_left`. Because preprocessing lives
+   inside the pipeline, the app cannot encode an input differently from training.
+5. Compare three models, then ship the best one that is small enough to deploy.
 
 ---
 
-## 🧹 Data Preprocessing
+## 📈 Results (held-out 20% test set)
 
-Several preprocessing and feature engineering steps were performed before training the models.
+| Model | R² | MAE (₹) | RMSE (₹) | Artifact size |
+| --- | --- | --- | --- | --- |
+| Ridge Regression | 0.9109 | 4,577 | 6,766 | < 0.1 MB |
+| Random Forest (60 trees) | 0.9862 | 1,085 | 2,659 | 350 MB |
+| **Gradient Boosting (shipped)** | **0.9864** | **1,412** | **2,642** | **13 MB** |
+| Predicting the mean fare | 0.0000 | 19,780 | 22,664 | — |
 
-These steps included:
+The mean-predictor row is the floor: every model has to beat it clearly, and it shows how
+much of the fare is explained by trip properties alone.
 
-- Data cleaning
-- Handling categorical features
-- Encoding categorical variables
-- Feature engineering
-- Selecting relevant features
-- Splitting the dataset into training and testing sets
-- Feature scaling where required
+Gradient Boosting is shipped because it matches Random Forest on R², has the lowest RMSE,
+and serialises to 13 MB. The Random Forest scored marginally better on MAE but its artifact
+is 350 MB, which cannot be pushed to GitHub (100 MB file limit) or loaded comfortably on
+Streamlit Community Cloud.
 
-The data was divided into:
-
-- **80% Training Data**
-- **20% Testing Data**
-
-using `random_state=42`.
-
----
-
-## 🤖 Machine Learning Models
-
-Multiple regression models were trained and evaluated during the project.
-
-### 1. XGBoost Regressor
-
-XGBoost was trained with:
-
-- `n_estimators = 200`
-- `random_state = 42`
-
-### 2. Gradient Boosting Regressor
-
-Gradient Boosting was trained with:
-
-- `n_estimators = 100`
-- `random_state = 42`
+R² is high because this dataset's fare is largely a function of cabin class, airline, route,
+duration and days before departure. No price-derived column is used as an input.
 
 ---
 
-## 📈 Model Evaluation
+## 🔧 What changed from the first version
 
-The models were evaluated using:
+The first deployed version was broken in three separate ways, all now fixed:
 
-- **R² Score**
-- **RMSE (Root Mean Squared Error)**
+- The saved `gbr_reg.pkl` was trained on 11 inputs that included `price_log` and
+  `duration_log`. `price_log` is the log of the target, so the model was partly predicting
+  price from price. Those columns were never created in the old `airline.ipynb`, so the artifact and
+  the notebook had drifted apart. `airline.ipynb` is now regenerated from this pipeline and runs
+  end to end on the real dataset.
+- The notebook overwrote `df['airline'] = le.fit_transform(df['flight'])`, replacing the
+  carrier with flight codes, and left `flight` itself in `X`.
+- The app collected 11 unrelated numbers (`source`, `destination`, `total_stops`, `day`,
+  `month`, `dep_hour`, `arr_hour`, `price_per_km`, `distance`) that the model never saw, so
+  even a successful prediction would have been meaningless.
 
-### Results
-
-| Model | R² Score | RMSE |
-|---|---:|---:|
-| **XGBoost Regressor** | **0.986** | **2674.54** |
-| Gradient Boosting Regressor | 0.957 | 4734.58 |
-
-### 🏆 Best Performing Model
-
-Based on the evaluation results, **XGBoost Regressor achieved the best performance** among the evaluated models.
-
-It achieved:
-
-- **R² Score: 0.986**
-- **RMSE: 2674.54**
+Now a single artifact holds the whole pipeline, and the app builds exactly the DataFrame the
+model was trained on.
 
 ---
 
-## 🚀 Deployment
+## 🗂️ Project structure
 
-A Streamlit web application was created to provide an interactive interface for predicting flight ticket prices.
-
-The current application loads the trained **Gradient Boosting Regressor** model from:
-
-```text
-gbr_reg.pkl
+```
+app.py                          Streamlit app
+train_model.py                  training script (writes models/ and metrics.json)
+airline.ipynb                   the same pipeline as an executed notebook, with EDA
+metrics.json                    scores, feature list, versions from the last training run
+models/flight_price_pipeline.joblib   preprocessing + model, 13 MB
+airlines_flights_data.csv       dataset
+requirements.txt                pinned dependencies
 ```
 
-Users can enter flight information and receive an estimated ticket price.
-
-The application accepts the following inputs:
-
-- Airline
-- Source
-- Destination
-- Number of Stops
-- Day
-- Month
-- Flight Duration
-- Departure Hour
-- Arrival Hour
-- Price per Kilometer
-- Distance
-
-The application then passes these features to the trained model and displays the predicted ticket price.
+`gbr_reg.pkl` and `xgb_reg.pkl` from the first version are no longer used and can be deleted.
 
 ---
 
-## 🖥️ Streamlit Application
-
-The application provides a simple interface where users enter their flight information and click **"Predict Price"** to generate the estimated ticket price.
-
-The deployed application uses the saved Gradient Boosting model and returns the prediction in Egyptian Pounds.
-
----
-
-## 🛠️ Technologies Used
-
-- **Python**
-- **Pandas**
-- **NumPy**
-- **Matplotlib**
-- **Seaborn**
-- **Scikit-learn**
-- **XGBoost**
-- **Joblib**
-- **Streamlit**
-
----
-
-## 📂 Project Structure
-
-```text
-flight-price-prediction/
-│
-├── README.md
-├── airline.ipynb
-├── app.py
-├── airlines_flights_data.csv
-├── gbr_reg.pkl
-└── requirements.txt
-```
-
----
-
-## ▶️ How to Run the Project
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/flight-price-prediction.git
-cd flight-price-prediction
-```
-
-### 2. Install Dependencies
+## ▶️ Run locally
 
 ```bash
 pip install -r requirements.txt
-```
-
-### 3. Run the Streamlit Application
-
-```bash
+python train_model.py      # optional: rebuilds models/flight_price_pipeline.joblib (~90 s)
 streamlit run app.py
 ```
 
-The application will open in your browser.
+The app reads `models/flight_price_pipeline.joblib`, so it works without re-training.
 
 ---
 
-## 💡 Future Improvements
+## ⚠️ Limitations
 
-Some possible improvements for future versions include:
-
-- Deploying the application online.
-- Replacing numerical category codes with user-friendly dropdown menus.
-- Improving the preprocessing pipeline.
-- Using `Pipeline` and `ColumnTransformer`.
-- Hyperparameter tuning using GridSearchCV or RandomizedSearchCV.
-- Adding additional evaluation metrics such as MAE and MAPE.
-- Improving model interpretability using feature importance or SHAP.
-- Integrating the best-performing model into the deployed application.
-- Improving the Streamlit UI and adding interactive visualizations.
-
----
-
-## 👨‍💻 Author
-
-**Your Name**
-
-Machine Learning Enthusiast | Python | Data Analysis | Machine Learning
-
----
-
-⭐ If you found this project useful, feel free to star the repository!
+- Indian domestic routes only, and fares are in INR.
+- The data has no travel date, season or holiday signal, and no booking-date feature beyond
+  `days_left`.
+- The model estimates from historical fares. It is not a live fare quote, and it cannot know
+  about sales or seat availability.
+- Inputs far outside the observed ranges (for example a very short duration with two stops)
+  produce less reliable estimates, because few such flights exist in the data.
