@@ -4,7 +4,7 @@ A regression project that predicts Indian domestic airfare from the properties o
 airline, route, cabin class, departure and arrival time band, number of stops, flight
 duration and how many days before departure the ticket is booked.
 
-**Live demo:** (https://mz-flight-price.streamlit.app/)
+**Live demo:** https://mz-flight-price.streamlit.app/
 
 The app switches between English and Arabic (right to left) from the control at the top. City and airline names stay as they appear in the dataset.
 
@@ -68,23 +68,24 @@ duration and days before departure. No price-derived column is used as an input.
 
 ---
 
-## 🔧 What changed from the first version
+## 🔧 History: the first version, replaced on 15 December 2026
 
-The first deployed version was broken in three separate ways, all now fixed:
+This section is a record of what the project used to be, not a description of the current code.
+The first version had three defects, all fixed in the rewrite that this repository now holds:
 
-- The saved `gbr_reg.pkl` was trained on 11 inputs that included `price_log` and
-  `duration_log`. `price_log` is the log of the target, so the model was partly predicting
-  price from price. Those columns were never created in the old `airline.ipynb`, so the artifact and
-  the notebook had drifted apart. `airline.ipynb` is now regenerated from this pipeline and runs
-  end to end on the real dataset.
-- The notebook overwrote `df['airline'] = le.fit_transform(df['flight'])`, replacing the
+- Its saved `gbr_reg.pkl` had been trained on 11 inputs that included `price_log` and
+  `duration_log`. `price_log` is the log of the target, so that model was partly predicting price
+  from price. Those columns were never created in the old `airline.ipynb`, so the artifact and the
+  notebook had drifted apart. `airline.ipynb` was regenerated from the current pipeline and now
+  runs end to end on the real dataset.
+- The old notebook overwrote `df['airline'] = le.fit_transform(df['flight'])`, replacing the
   carrier with flight codes, and left `flight` itself in `X`.
-- The app collected 11 unrelated numbers (`source`, `destination`, `total_stops`, `day`,
-  `month`, `dep_hour`, `arr_hour`, `price_per_km`, `distance`) that the model never saw, so
+- The old app collected 11 unrelated numbers (`source`, `destination`, `total_stops`, `day`,
+  `month`, `dep_hour`, `arr_hour`, `price_per_km`, `distance`) that the model had never seen, so
   even a successful prediction would have been meaningless.
 
-Now a single artifact holds the whole pipeline, and the app builds exactly the DataFrame the
-model was trained on.
+Nothing above is in the current code: one artifact holds the whole pipeline, and the app builds
+exactly the DataFrame the model was trained on.
 
 ---
 
