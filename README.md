@@ -4,7 +4,7 @@ A regression project that predicts Indian domestic airfare from the properties o
 airline, route, cabin class, departure and arrival time band, number of stops, flight
 duration and how many days before departure the ticket is booked.
 
-**Live demo:** [[https://airline-lerxeoywztyghshrzigiyd.streamlit.app/](https://mz-flight-price.streamlit.app/)](https://mz-flight-price.streamlit.app/)
+**Live demo:** (https://mz-flight-price.streamlit.app/)
 
 The app switches between English and Arabic (right to left) from the control at the top. City and airline names stay as they appear in the dataset.
 
